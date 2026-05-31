@@ -1,0 +1,559 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>喷墨打印液滴铺展模拟</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            color: #fff;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1600px;
+            margin: 0 auto;
+        }
+
+        h1 {
+            text-align: center;
+            margin-bottom: 20px;
+            background: linear-gradient(90deg, #00d4ff, #7c3aed);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr 380px;
+            gap: 20px;
+        }
+
+        .canvas-container {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 15px;
+            padding: 20px;
+            backdrop-filter: blur(10px);
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            border-radius: 10px;
+            background: linear-gradient(180deg, #0a0a1a 0%, #1a1a3a 100%);
+        }
+
+        .controls {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 15px;
+            padding: 20px;
+            backdrop-filter: blur(10px);
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+
+        .control-group {
+            margin-bottom: 15px;
+        }
+
+        .control-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-size: 14px;
+            color: #a0a0c0;
+        }
+
+        .control-group input[type="range"] {
+            width: 100%;
+            height: 6px;
+            border-radius: 3px;
+            background: rgba(255, 255, 255, 0.1);
+            outline: none;
+            -webkit-appearance: none;
+        }
+
+        .control-group input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #00d4ff, #7c3aed);
+            cursor: pointer;
+            box-shadow: 0 0 10px rgba(0, 212, 255, 0.5);
+        }
+
+        .value-display {
+            display: inline-block;
+            background: linear-gradient(135deg, #00d4ff, #7c3aed);
+            padding: 3px 10px;
+            border-radius: 12px;
+            font-size: 12px;
+            margin-left: 10px;
+            float: right;
+        }
+
+        .buttons {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+
+        button {
+            padding: 10px 15px;
+            border: none;
+            border-radius: 8px;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #00d4ff, #7c3aed);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(0, 212, 255, 0.4);
+        }
+
+        .btn-secondary {
+            background: rgba(255, 255, 255, 0.1);
+            color: white;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .btn-secondary:hover {
+            background: rgba(255, 255, 255, 0.2);
+        }
+
+        .btn-danger {
+            background: linear-gradient(135deg, #ff6b6b, #ee5a5a);
+            color: white;
+        }
+
+        .btn-warning {
+            background: linear-gradient(135deg, #ffa502, #ff6348);
+            color: white;
+        }
+
+        .stats {
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 10px;
+            padding: 12px;
+            margin-bottom: 15px;
+        }
+
+        .stat-item {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 6px;
+            font-size: 12px;
+        }
+
+        .stat-item:last-child {
+            margin-bottom: 0;
+        }
+
+        .stat-label {
+            color: #a0a0c0;
+        }
+
+        .stat-value {
+            color: #00d4ff;
+            font-weight: 600;
+        }
+
+        .section {
+            margin-top: 20px;
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+            padding-top: 15px;
+        }
+
+        .section-title {
+            font-size: 14px;
+            font-weight: 600;
+            margin-bottom: 12px;
+            color: #00d4ff;
+        }
+
+        .hs-camera-panel {
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 10px;
+            padding: 12px;
+            margin-bottom: 15px;
+        }
+
+        .hs-controls {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 8px;
+            margin-bottom: 10px;
+        }
+
+        .hs-btn {
+            padding: 8px;
+            font-size: 12px;
+            background: rgba(255, 255, 255, 0.1);
+            color: white;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 6px;
+        }
+
+        .hs-btn.active {
+            background: linear-gradient(135deg, #00d4ff, #7c3aed);
+        }
+
+        .hs-frame-display {
+            background: #000;
+            border-radius: 8px;
+            padding: 8px;
+            text-align: center;
+            font-family: 'Courier New', monospace;
+            font-size: 11px;
+            color: #00ff00;
+            margin-bottom: 10px;
+        }
+
+        .hs-timeline {
+            width: 100%;
+            height: 40px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 5px;
+            position: relative;
+            margin-bottom: 10px;
+            overflow: hidden;
+        }
+
+        .hs-progress {
+            height: 100%;
+            background: linear-gradient(90deg, #00d4ff, #7c3aed);
+            transition: width 0.1s;
+        }
+
+        .hs-marker {
+            position: absolute;
+            top: 0;
+            width: 2px;
+            height: 100%;
+            background: #ff6b6b;
+        }
+
+        .stats-chart {
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 10px;
+            padding: 12px;
+            margin-bottom: 15px;
+        }
+
+        .chart-container {
+            position: relative;
+            height: 120px;
+            margin-top: 10px;
+        }
+
+        .chart-canvas {
+            width: 100%;
+            height: 100%;
+        }
+
+        .optimization-panel {
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 10px;
+            padding: 12px;
+            margin-bottom: 15px;
+        }
+
+        .opt-status {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            margin-bottom: 10px;
+        }
+
+        .opt-item {
+            background: rgba(255, 255, 255, 0.05);
+            padding: 6px;
+            border-radius: 6px;
+            font-size: 11px;
+        }
+
+        .opt-label {
+            color: #a0a0c0;
+        }
+
+        .opt-value {
+            color: #00ff88;
+            font-weight: bold;
+        }
+
+        .history-section {
+            margin-top: 15px;
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+            padding-top: 15px;
+        }
+
+        .history-section h3 {
+            margin-bottom: 10px;
+            font-size: 14px;
+        }
+
+        .history-list {
+            max-height: 150px;
+            overflow-y: auto;
+        }
+
+        .history-item {
+            background: rgba(255, 255, 255, 0.05);
+            padding: 8px;
+            border-radius: 6px;
+            margin-bottom: 6px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 11px;
+        }
+
+        .history-item:hover {
+            background: rgba(255, 255, 255, 0.1);
+        }
+
+        .history-item-header {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 4px;
+        }
+
+        .history-item-params {
+            color: #a0a0c0;
+            font-size: 10px;
+        }
+
+        .delete-btn {
+            background: #ff6b6b;
+            color: white;
+            border: none;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-size: 9px;
+            cursor: pointer;
+        }
+
+        .scrollbar::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .scrollbar::-webkit-scrollbar-track {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 3px;
+        }
+
+        .scrollbar::-webkit-scrollbar-thumb {
+            background: linear-gradient(135deg, #00d4ff, #7c3aed);
+            border-radius: 3px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🖨️ 喷墨打印液滴铺展模拟 - 多相流框架</h1>
+        
+        <div class="main-content">
+            <div class="canvas-container">
+                <canvas id="simulationCanvas" width="900" height="600"></canvas>
+            </div>
+
+            <div class="controls scrollbar">
+                <div class="section-title">⚙️ 喷射参数</div>
+
+                <div class="control-group">
+                    <label>
+                        墨滴速度
+                        <span class="value-display" id="velocityValue">5 m/s</span>
+                    </label>
+                    <input type="range" id="velocity" min="1" max="15" step="0.5" value="5">
+                </div>
+
+                <div class="control-group">
+                    <label>
+                        静态接触角
+                        <span class="value-display" id="contactAngleValue">60°</span>
+                    </label>
+                    <input type="range" id="contactAngle" min="10" max="120" step="5" value="60">
+                </div>
+
+                <div class="control-group">
+                    <label>
+                        墨滴体积
+                        <span class="value-display" id="volumeValue">10 pL</span>
+                    </label>
+                    <input type="range" id="volume" min="1" max="50" step="1" value="10">
+                </div>
+
+                <div class="control-group">
+                    <label>
+                        表面张力
+                        <span class="value-display" id="tensionValue">40 mN/m</span>
+                    </label>
+                    <input type="range" id="tension" min="20" max="72" step="1" value="40">
+                </div>
+
+                <div class="control-group">
+                    <label>
+                        粘度
+                        <span class="value-display" id="viscosityValue">5 mPa·s</span>
+                    </label>
+                    <input type="range" id="viscosity" min="1" max="20" step="0.5" value="5">
+                </div>
+
+                <div class="buttons">
+                    <button class="btn-primary" id="startBtn">▶ 开始</button>
+                    <button class="btn-secondary" id="resetBtn">↺ 重置</button>
+                </div>
+
+                <div class="buttons">
+                    <button class="btn-primary" id="saveBtn">💾 保存</button>
+                    <button class="btn-secondary" id="snapshotBtn">� 快照</button>
+                </div>
+
+                <div class="stats">
+                    <div class="stat-item">
+                        <span class="stat-label">时间:</span>
+                        <span class="stat-value" id="timeDisplay">0.00 μs</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-label">铺展直径:</span>
+                        <span class="stat-value" id="diameterDisplay">0.00 μm</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-label">液滴高度:</span>
+                        <span class="stat-value" id="heightDisplay">0.00 μm</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-label">卫星液滴:</span>
+                        <span class="stat-value" id="satelliteDisplay">无</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-label">Re:</span>
+                        <span class="stat-value" id="reDisplay">0</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-label">We:</span>
+                        <span class="stat-value" id="weDisplay">0</span>
+                    </div>
+                </div>
+
+                <div class="section">
+                    <div class="section-title">📹 高速摄影回放</div>
+                    <div class="hs-camera-panel">
+                        <div class="hs-frame-display" id="hsFrameDisplay">
+                            帧: 000/000 | t = 0.00 μs
+                        </div>
+                        <div class="hs-controls">
+                            <button class="hs-btn" id="hsPrevBtn">⏮ 上一帧</button>
+                            <button class="hs-btn active" id="hsPlayBtn">▶ 播放</button>
+                            <button class="hs-btn" id="hsNextBtn">下一帧 ⏭</button>
+                        </div>
+                        <div class="hs-controls">
+                            <button class="hs-btn" id="hsRecordBtn">⏺ 录制</button>
+                            <button class="hs-btn" id="hsExportBtn">📤 导出</button>
+                            <button class="hs-btn" id="hsClearBtn">🗑 清除</button>
+                        </div>
+                        <div class="hs-timeline" id="hsTimeline">
+                            <div class="hs-progress" id="hsProgress" style="width: 0%"></div>
+                        </div>
+                        <div class="control-group" style="margin-top: 10px;">
+                            <label>录制帧率 (FPS)</label>
+                            <select id="hsFpsSelect" style="width: 100%; padding: 6px; border-radius: 6px; background: rgba(255,255,255,0.1); color: white; border: 1px solid rgba(255,255,255,0.2);">
+                                <option value="10">10 FPS (慢速)</option>
+                                <option value="30" selected>30 FPS (标准)</option>
+                                <option value="60">60 FPS (高速)</option>
+                                <option value="120">120 FPS (超高速)</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="section">
+                    <div class="section-title">📊 尺寸统计分析</div>
+                    <div class="stats-chart">
+                        <div class="stat-item">
+                            <span class="stat-label">平均直径:</span>
+                            <span class="stat-value" id="avgDiameter">0.00 μm</span>
+                        </div>
+                        <div class="stat-item">
+                            <span class="stat-label">最大直径:</span>
+                            <span class="stat-value" id="maxDiameter">0.00 μm</span>
+                        </div>
+                        <div class="stat-item">
+                            <span class="stat-label">变异系数:</span>
+                            <span class="stat-value" id="cvValue">0%</span>
+                        </div>
+                        <div class="stat-item">
+                            <span class="stat-label">铺展因子:</span>
+                            <span class="stat-value" id="spreadFactor">0.00</span>
+                        </div>
+                        <div class="chart-container">
+                            <canvas class="chart-canvas" id="statsChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="section">
+                    <div class="section-title">🎯 贝叶斯优化</div>
+                    <div class="optimization-panel">
+                        <div class="opt-status">
+                            <div class="opt-item">
+                                <span class="opt-label">状态:</span>
+                                <span class="opt-value" id="optStatus">未启动</span>
+                            </div>
+                            <div class="opt-item">
+                                <span class="opt-label">迭代:</span>
+                                <span class="opt-value" id="optIteration">0/20</span>
+                            </div>
+                            <div class="opt-item">
+                                <span class="opt-label">最佳得分:</span>
+                                <span class="opt-value" id="optBestScore">0.00</span>
+                            </div>
+                            <div class="opt-item">
+                                <span class="opt-label">采集函数:</span>
+                                <span class="opt-value" id="optAcquisition">0.00</span>
+                            </div>
+                        </div>
+                        <div class="buttons">
+                            <button class="btn-primary" id="optStartBtn">▶ 开始优化</button>
+                            <button class="btn-danger" id="optStopBtn">⏹ 停止</button>
+                        </div>
+                        <div class="stat-item">
+                            <span class="stat-label">最佳速度:</span>
+                            <span class="stat-value" id="optBestVel">- m/s</span>
+                        </div>
+                        <div class="stat-item">
+                            <span class="stat-label">最佳接触角:</span>
+                            <span class="stat-value" id="optBestCA">-°</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="section">
+                    <div class="section-title">📋 历史记录</div>
+                    <div class="history-list scrollbar" id="historyList"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="simulation.js"></script>
+</body>
+</html>

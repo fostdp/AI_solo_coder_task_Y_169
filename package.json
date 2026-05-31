@@ -1,0 +1,32 @@
+{
+  "name": "ai_solo_coder_task_y_169",
+  "version": "2.0.0",
+  "description": "喷墨打印液滴铺展模拟 - 多相流框架",
+  "main": "server.js",
+  "scripts": {
+    "dev": "concurrently \"npm:dev:client\" \"npm:dev:server\"",
+    "dev:client": "vite",
+    "dev:server": "node server.js",
+    "build": "vite build",
+    "start": "node server.js",
+    "preview": "vite preview"
+  },
+  "keywords": [
+    "inkjet",
+    "simulation",
+    "vof",
+    "multiphase"
+  ],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "dependencies": {
+    "cors": "^2.8.6",
+    "express": "^5.2.1",
+    "sql.js": "^1.14.1"
+  },
+  "devDependencies": {
+    "concurrently": "^8.2.2",
+    "vite": "^5.4.21"
+  }
+}
